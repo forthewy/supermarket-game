@@ -1,74 +1,78 @@
 
 
 import { UserRound } from "lucide-react";
-import { useState, useRef, useLayoutEffect, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
+import MissionGuide from "./components/MissionGuide";
 import Login from "./pages/Login";
 import Write from "./pages/Write";
 import OrderDetail from "./pages/OrderDetail";
 import type { Order } from "./types/order";
+import MyHome from "./pages/MyHome";
+import OrderConfirm from "./pages/OrderConfirm";
 
-type Screen = "home" | "login" | "write" | "orderDetail";
+type Screen =
+  | "home"
+  | "login"
+  | "write"
+  | "orderDetail"
+  | "myHome"
+  | "orderConfirm";
+
+type Mission = "login" | "write" | "viewOrderList" | "placeOrder";
+
 
 function App() {
+  const [orderQuantities, setOrderQuantities] = useState<
+    Record<number, number>
+  >({});
+  const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
 
-  const [createdOrder, setCreatedOrder] = useState<Order | null>(() => {
-  try {
-    const saved = sessionStorage.getItem("createdOrder");
-    return saved ? (JSON.parse(saved) as Order) : null;
-  } catch {
-    return null;
-  }
-});
-
+  const [orders, setOrders] = useState<Order[]>(() => {
+    try {
+      const saved = sessionStorage.getItem("createdOrders");
+      return saved ? (JSON.parse(saved) as Order[]) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const [screen, setScreen] = useState<Screen>("home");
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [mission, setMission] = useState<"login" | "write">("login");
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
+    return sessionStorage.getItem("isLoggedIn") === "true";
+  });
+
+  const [mission, setMission] = useState<Mission>(() => {
+    const saved = sessionStorage.getItem("mission");
+
+    if (
+      saved === "login" ||
+      saved === "write" ||
+      saved === "viewOrderList" ||
+      saved === "placeOrder"
+    ) {
+      return saved;
+    }
+
+    return "login";
+  });
+
+  useEffect(() => {
+    sessionStorage.setItem("isLoggedIn", String(isLoggedIn));
+  }, [isLoggedIn]);
+
+  useEffect(() => {
+    sessionStorage.setItem("mission", mission);
+  }, [mission]);
 
   const menus = isLoggedIn
     ? ["검색", "주문조회", "홈", "글쓰기", "로그아웃"]
     : ["검색", "주문조회", "홈", "회원가입", "로그인"];
 
-  const showMission = screen === "home";
+  const showMission =
+    screen === "home" ||
+    (screen === "myHome" && mission === "placeOrder");
 
-  const missionRef = useRef<HTMLDivElement>(null);
   const targetRef = useRef<HTMLButtonElement>(null);
-
-  const [arrow, setArrow] = useState<{
-    startX: number;
-    startY: number;
-    endX: number;
-    endY: number;
-  } | null>(null);
-
-  useLayoutEffect(() => {
-    if (!showMission) return;
-
-    const updateArrow = () => {
-      if (!missionRef.current || !targetRef.current) return;
-
-      const mission = missionRef.current.getBoundingClientRect();
-      const target = targetRef.current.getBoundingClientRect();
-
-      setArrow({
-        startX: mission.right - 30,
-        startY: mission.bottom,
-        endX: target.left + target.width / 2,
-        endY: target.top - 12,
-      });
-    };
-
-    const frame = requestAnimationFrame(updateArrow);
-
-    window.addEventListener("resize", updateArrow);
-    window.addEventListener("scroll", updateArrow, true);
-
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("resize", updateArrow);
-      window.removeEventListener("scroll", updateArrow, true);
-    };
-  }, [showMission, mission]);
 
   const handleMenuClick = (menu: string) => {
     if (menu === "로그인") {
@@ -92,13 +96,28 @@ function App() {
 
   const handleLoginSuccess = useCallback(() => {
     setIsLoggedIn(true);
-    setMission("write");
+
+    if (orders.length > 0) {
+      setMission("viewOrderList");
+    } else {
+      setMission("write");
+    }
+
     setScreen("home");
-  }, []);
+  }, [orders]);
 
   const handleWriteComplete = (order: Order) => {
-    sessionStorage.setItem("createdOrder", JSON.stringify(order));
+    const updatedOrders = [...orders, order];
+
+    sessionStorage.setItem(
+      "createdOrders",
+      JSON.stringify(updatedOrders)
+    );
+
+    setOrders(updatedOrders);
     setCreatedOrder(order);
+
+    setMission("viewOrderList");
     setScreen("orderDetail");
   };
 
@@ -111,6 +130,8 @@ function App() {
             <span className="text-base font-bold tracking-tight text-[#006c48]">
               설명 웹 게임
             </span>
+
+
           </div>
 
           <div className="flex items-center gap-4">
@@ -123,10 +144,10 @@ function App() {
             </div>
           </div>
         </div>
-      </header>
+      </header >
 
       {/* Main */}
-      <main className="mx-auto w-full max-w-7xl px-4 pt-14 pb-32 sm:px-8">
+      < main className="mx-auto w-full max-w-7xl px-4 pt-14 pb-32 sm:px-8" >
         {screen === "home" && (
           <div className="relative flex w-full justify-center py-4 sm:py-6">
             <div className="pointer-events-none absolute -top-10 left-1/2 -z-10 h-96 w-96 -translate-x-1/2 rounded-full bg-[#73fbbc]/20 blur-3xl" />
@@ -135,145 +156,166 @@ function App() {
               className="flex min-h-[680px] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-[#dee3eb] shadow-xl"
               style={{ minHeight: "calc(100vh - 200px)" }}
             >
-              <div className="min-h-[340px] flex-1 bg-white" />
+              <div className="flex min-h-[340px] flex-1 flex-col bg-white p-4">
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button
+                    ref={mission === "viewOrderList" ? targetRef : null}
+                    type="button"
+                    onClick={() => {
+                      setMission("placeOrder");
+                      setScreen("myHome");
+                    }}
+                    className={`rounded-md bg-teal-600 px-4 py-2 text-sm font-bold text-white ${mission === "viewOrderList"
+                      ? "relative z-[70] ring-4 ring-red-600"
+                      : ""
+                      }`}
+                  >
+                    내홈피 바로가기
+                  </button>
+
+                  <button
+                    type="button"
+                    className="rounded-md bg-lime-400 px-4 py-2 text-sm font-bold text-gray-900"
+                  >
+                    링크1
+                  </button>
+
+                  <button
+                    type="button"
+                    className="rounded-md bg-orange-500 px-4 py-2 text-sm font-bold text-white"
+                  >
+                    링크2
+                  </button>
+                </div>
+              </div>
               <div className="h-1 w-full bg-primary" />
               <div className="min-h-[340px] flex-1 bg-[#e4e8f0]" />
             </div>
           </div>
-        )}
+        )
+        }
 
-        {screen === "login" && (
-          <Login onLoginSuccess={handleLoginSuccess} />
-        )}
+        {
+          screen === "login" && (
+            <Login onLoginSuccess={handleLoginSuccess} />
+          )
+        }
 
-        {screen === "write" && (
-          <Write
-            onCancel={() => setScreen("home")}
-            onComplete={handleWriteComplete}
-          />
-        )}
+        {
+          screen === "write" && (
+            <Write
+              onCancel={() => setScreen("home")}
+              onComplete={handleWriteComplete}
+            />
+          )
+        }
 
         {screen === "orderDetail" && createdOrder && (
           <OrderDetail
             order={createdOrder}
-            onBack={() => setScreen("home")}
+            onBack={() => setScreen("myHome")}
+            onOrder={(quantities) => {
+              setOrderQuantities(quantities);
+              setScreen("orderConfirm");
+            }}
           />
         )}
-      </main>
 
+        {screen === "orderConfirm" && createdOrder && (
+          <OrderConfirm
+            order={createdOrder}
+            quantities={orderQuantities}
+            onBack={() => setScreen("orderDetail")}
+            onComplete={() => {
+              alert("주문이 완료되었습니다!");
+            }}
+          />
+        )}
+        {screen === "myHome" && (
+          <MyHome
+            orders={orders}
+            highlightOrders={mission === "placeOrder"}
+            onSelect={(order) => {
+              setCreatedOrder(order);
+              setScreen("orderDetail");
+            }}
+          />
+        )}
+      </main >
 
-      {/* Mission Popup */}
       {showMission && (
-        <>
-          {/* 어두운 배경 */}
-          <div className="fixed inset-0 z-40 bg-black/40" />
-
-          {/* 미션 안내창 */}
-          <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center px-4 pb-28">
-            <div
-              ref={missionRef}
-              role="dialog"
-              aria-labelledby="mission-title"
-              className="w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl"
-            >
-              {/* 제목 */}
-              <h2
-                id="mission-title"
-                className="mb-3 text-xl font-extrabold"
-              >
-                {mission === "login"
-                  ? "설명서 웹에 오신 것을 환영합니다"
-                  : "로그인 완료!"}
-              </h2>
-              {/* 설명 */}
-              <p className="mb-5 text-base">
-                {mission === "login"
-                  ? "아래의 로그인 버튼을 눌러주세요."
-                  : "이제 주문서를 작성해 보세요. 아래의 글쓰기 버튼을 눌러주세요."}
-              </p>
-              {/* 목표 */}
-              {/* - 확인 - 송장 입력 - 정산 익히기 */}
-              <div className="text-disabled px-4 py-3 text-center font-bold">
-                {mission === "login"
-                  ? "목표: 로그인하기"
-                  : "목표: 주문서 작성 "}
-              </div>
-            </div>
-          </div>
-
-          {/* 빨간 화살표 */}
-          {arrow && (
-            <svg
-              className="pointer-events-none fixed inset-0 z-[60] h-full w-full"
-              aria-hidden="true"
-            >
-              <defs>
-                <marker
-                  id="mission-arrowhead"
-                  markerWidth="6"
-                  markerHeight="6"
-                  refX="5"
-                  refY="3"
-                  orient="auto"
-                >
-                  <path d="M 0 0 L 6 3 L 0 6 Z" fill="#dc2626" />
-                </marker>
-              </defs>
-
-              <path
-                d={`
-            M ${arrow.startX} ${arrow.startY}
-            C ${arrow.startX} ${arrow.startY + 90},
-              ${arrow.endX} ${arrow.endY - 90},
-              ${arrow.endX} ${arrow.endY}
-          `}
-                fill="none"
-                stroke="#dc2626"
-                strokeWidth="7"
-                strokeLinecap="round"
-                markerEnd="url(#mission-arrowhead)"
-              />
-            </svg>
-          )}
-        </>
+        <MissionGuide
+          key={mission}
+          targetRef={targetRef}
+          showArrow={mission !== "placeOrder"}
+          title={
+            mission === "login"
+              ? "설명서 웹에 오신 것을 환영합니다"
+              : mission === "write"
+                ? "로그인 완료!"
+                : mission === "viewOrderList"
+                  ? "주문서 작성 완료!"
+                  : "테스트 주문을 해봅시다!"
+          }
+          description={
+            mission === "login"
+              ? "아래의 로그인 버튼을 눌러주세요."
+              : mission === "write"
+                ? "이제 주문서를 작성해 보세요. 아래의 글쓰기 버튼을 눌러주세요."
+                : mission === "viewOrderList"
+                  ? "작성한 주문서를 확인해 보세요. 내홈피 바로가기를 눌러주세요."
+                  : "판매중인 주문서를 아무거나 하나 눌러주세요."
+          }
+          goal={
+            mission === "login"
+              ? "목표: 로그인하기"
+              : mission === "write"
+                ? "목표: 주문서 작성"
+                : mission === "viewOrderList"
+                  ? "목표: 내 주문서 목록 보기"
+                  : "목표: 판매중인 주문서 선택하기"
+          }
+        />
       )}
 
       {/* Footer */}
-      {screen === "home" && (
-        <footer className="fixed right-0 bottom-0 left-0 z-50 bg-[#f7f9ff]/95 shadow-[0_-2px_10px_rgba(0,0,0,0.05)] backdrop-blur-xl">
-          <nav className="mx-auto flex max-w-xl items-center justify-between px-4 py-4">
-            {menus.map((menu) => {
-              const isTarget =
-                showMission &&
-                ((mission === "login" && menu === "로그인") ||
-                  (mission === "write" && menu === "글쓰기"));
+      {
+        (screen === "home" || screen === "myHome") && (
+          <footer className="fixed right-0 bottom-0 left-0 z-[65] bg-[#f7f9ff]/95 shadow-[0_-2px_10px_rgba(0,0,0,0.05)] backdrop-blur-xl">
+            <nav className="mx-auto flex max-w-xl items-center justify-between px-4 py-4">
+              {menus.map((menu) => {
+                const isTarget =
+                  showMission &&
+                  ((mission === "login" && menu === "로그인") ||
+                    (mission === "write" && menu === "글쓰기"));
 
-              return (
-                <button
-                  key={menu}
-                  ref={isTarget ? targetRef : null}
-                  type="button"
-                  onClick={() => handleMenuClick(menu)}
-                  className={`
+                return (
+                  <button
+                    key={menu}
+                    ref={isTarget ? targetRef : null}
+                    type="button"
+                    onClick={() => handleMenuClick(menu)}
+                    className={`
               relative flex h-20 flex-1 items-center justify-center
               border text-center text-xl font-extrabold shadow-md
               sm:text-2xl
               ${isTarget
-                      ? "z-[70] border-red-600 bg-white ring-4 ring-red-600"
-                      : "border-[#dee3eb] bg-[#e4e8f0]"
-                    }
+                        ? "z-[70] border-red-600 bg-white ring-4 ring-red-600"
+                        : "border-[#dee3eb] bg-[#e4e8f0]"
+                      }
             `}
-                >
-                  {menu}
-                </button>
-              );
-            })}
-          </nav>
-        </footer>
-      )}
+                  >
+                    {menu}
+                  </button>
+                );
+              })}
+            </nav>
+          </footer>
+        )
+      }
 
 
-    </div>
+    </div >
   );
 }
 

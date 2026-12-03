@@ -30,4 +30,7 @@ export type Order = {
   baseShippingFee: string;
   remoteAreaFee: string;
   jejuFee: string;
+
+  // 최초 생성 일시
+  createdAt: string;
 };

@@ -72,6 +72,36 @@ export default function Write({ onCancel, onComplete }: WriteProps) {
     };
 
     const handleComplete = () => {
+        const now = new Date();
+
+        const start = new Date(
+            `${startDate}T${startHour}:${startMinute}:00`
+        );
+
+        const end = new Date(
+            `${endDate}T${endHour}:${endMinute}:00`
+        );
+
+        const warnings: string[] = [];
+
+        // 주문 시작일시가 미래인 경우
+        if (start > now) {
+            warnings.push(
+                "주문 시작일시가 현재보다 늦습니다.\n설정한 시작일시부터 주문할 수 있습니다."
+            );
+        }
+
+        // 주문 마감일시가 이미 지난 경우
+        if (end < now) {
+            warnings.push(
+                "주문 마감일시가 이미 지났습니다.\n판매마감 상태로 주문서가 작성됩니다."
+            );
+        }
+
+        if (warnings.length > 0) {
+            alert(warnings.join("\n\n"));
+        }
+
         const order: Order = {
             author,
             category,
@@ -89,6 +119,7 @@ export default function Write({ onCancel, onComplete }: WriteProps) {
             baseShippingFee: shippingFees[1],
             remoteAreaFee: shippingFees[2],
             jejuFee: shippingFees[3],
+            createdAt: new Date().toISOString(),
         };
 
         onComplete(order);
