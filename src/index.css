@@ -4,4 +4,16 @@
     --color-primary : #ea580c; 
     --color-disabled: #8b95a5;
     --color-disabled-light: #9aa3b2;
+    
+    --animate-hint: hint 1.0s ease-in-out infinite;
+
+    @keyframes hint {
+        0%, 100% {
+            box-shadow: 0 0 0 4px #dc2626;
+        }
+        50% {
+            box-shadow: 0 0 0 4px #dc262620;
+        }
+    }
 }
+

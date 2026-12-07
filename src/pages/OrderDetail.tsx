@@ -13,18 +13,21 @@ import type { Order } from "../types/order";
 type OrderDetailProps = {
   order: Order;
   onBack: () => void;
-  onOrder: () => void;
+  // onOrder: () => void;
+  onOrder: (quantities: Record<number, number>) => void;
+  initialQuantities?: Record<number, number>;
 };
 
 export default function OrderDetail({
   order,
   onBack,
   onOrder,
+  initialQuantities = {},
 }: OrderDetailProps) {
   // 구매자가 선택한 수량 (판매 가능 수량과 별도)
   const [selectedQuantities, setSelectedQuantities] = useState<
     Record<number, number>
-  >({});
+  >(initialQuantities);
 
   const formatPrice = (value: string) =>
     Number(value || 0).toLocaleString("ko-KR");
@@ -228,7 +231,18 @@ export default function OrderDetail({
       <div className="pointer-events-none fixed bottom-0 left-0 z-[80] flex w-full justify-center">
         <button
           type="button"
-          onClick={onOrder}
+          onClick={() => {
+            const hasSelectedProduct = Object.values(
+              selectedQuantities
+            ).some((quantity) => quantity > 0);
+
+            if (!hasSelectedProduct) {
+              alert("주문할 상품의 수량을 선택해주세요.");
+              return;
+            }
+
+            onOrder(selectedQuantities);
+          }}
           className="pointer-events-auto flex h-20 w-64 items-center justify-center bg-orange-500 text-xl font-extrabold text-white shadow-lg"
           style={{
             clipPath: "polygon(15% 0, 85% 0, 100% 100%, 0 100%)",
