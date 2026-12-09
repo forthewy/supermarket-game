@@ -1,3 +1,5 @@
+import type { Purchase } from "../types/purchase";
+
 export type ChatRoom = "colleague" | "order";
 
 export type Message = {

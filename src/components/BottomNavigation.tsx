@@ -35,10 +35,10 @@ function BottomNavigation({
                             type="button"
                             onClick={() => onMenuClick(menu)}
                             className={`
-              relative flex h-20 flex-1 items-center justify-center
-              border text-center text-xl font-extrabold shadow-md
-              sm:text-2xl
-              ${isTarget
+                                    relative flex h-20 flex-1 items-center justify-center
+                                    border text-center text-xl font-extrabold shadow-md
+                                    sm:text-2xl
+                                    ${isTarget
                                     ? "z-[70] border-red-600 bg-white motion-safe:animate-hint"
                                     : "border-[#dee3eb] bg-[#e4e8f0]"
                                 }

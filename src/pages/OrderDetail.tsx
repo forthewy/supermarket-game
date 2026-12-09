@@ -13,17 +13,20 @@ import type { Order } from "../types/order";
 type OrderDetailProps = {
   order: Order;
   onBack: () => void;
-  // onOrder: () => void;
-  onOrder: (quantities: Record<number, number>) => void;
+  onEdit: () => void;
+  onOrder?: (quantities: Record<number, number>) => void;
   initialQuantities?: Record<number, number>;
 };
 
 export default function OrderDetail({
   order,
   onBack,
+  onEdit,
   onOrder,
   initialQuantities = {},
 }: OrderDetailProps) {
+const [showMenu, setShowMenu] = useState(false);
+
   // 구매자가 선택한 수량 (판매 가능 수량과 별도)
   const [selectedQuantities, setSelectedQuantities] = useState<
     Record<number, number>
@@ -100,13 +103,39 @@ export default function OrderDetail({
             <Share2 size={20} />
           </button>
 
-          <button
-            type="button"
-            aria-label="더보기"
-            className="flex h-10 w-8 shrink-0 items-center justify-center"
-          >
-            <EllipsisVertical size={23} />
-          </button>
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              aria-label="더보기"
+              aria-expanded={showMenu}
+              onClick={() => setShowMenu((prev) => !prev)}
+              className="flex h-10 w-8 items-center justify-center"
+            >
+              <EllipsisVertical size={23} />
+            </button>
+
+            {showMenu && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setShowMenu(false)}
+                />
+
+                <div className="absolute right-0 top-full z-50 mt-2 w-36 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMenu(false);
+                      onEdit();
+                    }}
+                    className="w-full px-5 py-4 text-left text-base font-medium hover:bg-gray-100"
+                  >
+                    수정하기
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -241,7 +270,7 @@ export default function OrderDetail({
               return;
             }
 
-            onOrder(selectedQuantities);
+            onOrder?.(selectedQuantities);
           }}
           className="pointer-events-auto flex h-20 w-64 items-center justify-center bg-orange-500 text-xl font-extrabold text-white shadow-lg"
           style={{

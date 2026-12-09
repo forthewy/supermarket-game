@@ -7,6 +7,7 @@ import type { Order, Product } from "../types/order";
 type WriteProps = {
     onCancel: () => void;
     onComplete: (order: Order) => void;
+    editingOrder?: Order | null;
 };
 
 
@@ -20,29 +21,64 @@ const todayString = [
 ].join("-");
 
 
-export default function Write({ onCancel, onComplete }: WriteProps) {
+export default function Write({ onCancel, onComplete, editingOrder = null, }: WriteProps) {
+
+    const isEditing = editingOrder !== null;
     // 기본 정보
-    const [author, setAuthor] = useState("홍길동CR1234");
-    const [category, setCategory] = useState("판매상품");
-    const [title, setTitle] = useState("");
-    const [content, setContent] = useState("");
+    const [author, setAuthor] = useState(
+        editingOrder?.author ?? "홍길동CR1234"
+    );
+    const [category, setCategory] = useState(
+        editingOrder?.category ?? "판매상품"
+    );
+    const [title, setTitle] = useState(
+        editingOrder?.title ?? ""
+    );
+    const [content, setContent] = useState(
+        editingOrder?.content ?? ""
+    );
 
     // 주문 기간
-    const [startDate, setStartDate] = useState(todayString);
-    const [startHour, setStartHour] = useState("00");
-    const [startMinute, setStartMinute] = useState("00");
+    // 주문 기간
+    const [startDate, setStartDate] = useState(
+        editingOrder?.startDate ?? todayString
+    );
+    const [startHour, setStartHour] = useState(
+        editingOrder?.startHour ?? "00"
+    );
+    const [startMinute, setStartMinute] = useState(
+        editingOrder?.startMinute ?? "00"
+    );
 
-    const [endDate, setEndDate] = useState(todayString);
-    const [endHour, setEndHour] = useState("00");
-    const [endMinute, setEndMinute] = useState("00");
+    const [endDate, setEndDate] = useState(
+        editingOrder?.endDate ?? todayString
+    );
+    const [endHour, setEndHour] = useState(
+        editingOrder?.endHour ?? "00"
+    );
+    const [endMinute, setEndMinute] = useState(
+        editingOrder?.endMinute ?? "00"
+    );
+
 
     // 배송 설정
-    const [deliveryCompany, setDeliveryCompany] = useState("");
-    const [shippingFees, setShippingFees] = useState(["", "", "", ""]);
+    const [deliveryCompany, setDeliveryCompany] = useState(
+        editingOrder?.deliveryCompany ?? ""
+    );
 
-    const [products, setProducts] = useState<Product[]>([
-        { id: 1, name: "", price: "", quantity: "9999" },
+    const [shippingFees, setShippingFees] = useState([
+        editingOrder?.freeShippingAmount ?? "",
+        editingOrder?.baseShippingFee ?? "",
+        editingOrder?.remoteAreaFee ?? "",
+        editingOrder?.jejuFee ?? "",
     ]);
+
+    // 판매 상품
+    const [products, setProducts] = useState<Product[]>(
+        editingOrder?.products ?? [
+            { id: 1, name: "", price: "", quantity: "9999" },
+        ]
+    );
 
     const addProduct = () => {
         setProducts((prev) => [
@@ -119,7 +155,7 @@ export default function Write({ onCancel, onComplete }: WriteProps) {
             baseShippingFee: shippingFees[1],
             remoteAreaFee: shippingFees[2],
             jejuFee: shippingFees[3],
-            createdAt: new Date().toISOString(),
+            createdAt: editingOrder?.createdAt ?? new Date().toISOString(),
         };
 
         onComplete(order);

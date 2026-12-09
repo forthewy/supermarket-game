@@ -3,8 +3,8 @@ import {
   ShoppingBag,
   ChevronLeft,
 } from "lucide-react";
-import { useState } from "react";
 import type { ChatRoom, Message } from "../types/message";
+import { useState, useRef, useEffect } from "react";
 
 type Props = {
   messages: Message[];
@@ -18,11 +18,21 @@ const rooms = [
 export default function Phone({ messages }: Props) {
   const [room, setRoom] = useState<ChatRoom | null>(null);
 
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = chatScrollRef.current;
+
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
+  }, [messages, room]);
+
   return (
     <div className="flex h-[440px] w-64 flex-col overflow-hidden rounded-[28px] border-8 border-slate-800 bg-white shadow-xl">
 
       {/* 상태 표시줄 */}
-      <div className="px-4 py-2 text-xs font-bold">
+      <div className="shrink-0 px-4 py-2 text-xs font-bold">
         09:00
       </div>
 
@@ -41,7 +51,7 @@ export default function Phone({ messages }: Props) {
               <button
                 key={id}
                 onClick={() => setRoom(id)}
-                className="flex items-center gap-3 px-3 py-4 text-left hover:bg-gray-100"
+                className="flex shrink-0 items-center gap-3 px-3 py-4 text-left hover:bg-gray-100"
               >
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gray-200">
                   <Icon size={24} />
@@ -71,11 +81,14 @@ export default function Phone({ messages }: Props) {
           </div>
 
           {/* 메시지 목록 */}
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto bg-[#dbe5ef] p-3">
+          <div
+            ref={chatScrollRef}
+            className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-[#dbe5ef] p-3"
+          >
             {messages
               .filter((message) => message.room === room)
               .map((message) => (
-                <div key={message.id}>
+                <div key={message.id} className="shrink-0">
                   <div className="whitespace-pre-line rounded-xl bg-white p-3 text-sm leading-relaxed">
                     {message.content}
                   </div>

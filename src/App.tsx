@@ -1,17 +1,38 @@
-
 import { useState, useCallback, useEffect } from "react";
+
+// Layout
+import GameLayout from "./layout/GameLayout";
+
+// Pages
+import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Write from "./pages/Write";
 import OrderDetail from "./pages/OrderDetail";
-import type { Order } from "./types/order";
 import MyHome from "./pages/MyHome";
-import { missions, type Mission } from "./data/missions";
+import OrderHistory from "./pages/OrderHistory";
+
+// Components
 import InteractionPanel from "./components/InteractionPanel";
-import type { Message } from "./types/message";
-import GameLayout from "./layout/GameLayout";
 import BottomNavigation from "./components/BottomNavigation";
-import Home from "./pages/Home";
-import { firstProductMessage } from "./data/messages";
+
+// Data
+import { missions } from "./data/missions";
+import {
+  firstProductMessage,
+  createPurchaseMessage,
+  createSaleClosedMessage,
+} from "./data/messages";
+
+// Utils
+import { validateSaleMission } from "./utils/validateSaleMission";
+import { createTestPurchase } from "./utils/createTestPurchase";
+import { getSaleStatus } from "./utils/getSaleStatus";
+
+// Types
+import type { Mission } from "./data/missions";
+import type { Order } from "./types/order";
+import type { Message } from "./types/message";
+import type { Purchase } from "./types/purchase";
 
 
 type Screen =
@@ -19,13 +40,30 @@ type Screen =
   | "login"
   | "write"
   | "orderDetail"
-  | "myHome";
+  | "myHome"
+  | "orderHistory";
+
 
 
 function App() {
+  const [purchases, setPurchases] = useState<Purchase[]>(() => {
+    try {
+      return JSON.parse(
+        sessionStorage.getItem("purchases") ?? "[]"
+      );
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    sessionStorage.setItem(
+      "purchases",
+      JSON.stringify(purchases)
+    );
+  }, [purchases]);
 
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
-
   const [orders, setOrders] = useState<Order[]>(() => {
     try {
       const saved = sessionStorage.getItem("createdOrders");
@@ -64,7 +102,8 @@ function App() {
       saved === "login" ||
       saved === "write" ||
       saved === "viewOrderList" ||
-      saved === "placeOrder"
+      saved === "checkOrderDetail" ||
+      saved === "checkReceivedOrder"
     ) {
       return saved;
     }
@@ -73,6 +112,9 @@ function App() {
   });
 
   const [showHint, setShowHint] = useState(false);
+
+  const [editingOrder, setEditingOrder] =
+    useState<Order | null>(null);
 
   useEffect(() => {
     setShowHint(false);
@@ -93,6 +135,7 @@ function App() {
     }
 
     if (menu === "글쓰기") {
+      setEditingOrder(null);
       setScreen("write");
     }
 
@@ -104,6 +147,9 @@ function App() {
       setIsLoggedIn(false);
       setMission("login");
       setScreen("home");
+    }
+    if (menu === "주문조회") {
+      setScreen("orderHistory");
     }
   };
 
@@ -130,6 +176,43 @@ function App() {
   }, [orders]);
 
   const handleWriteComplete = (order: Order) => {
+
+    // 기존 주문서 수정
+    if (editingOrder) {
+      const updatedOrders = orders.map((item) =>
+        item.createdAt === editingOrder.createdAt
+          ? order
+          : item
+      );
+
+      sessionStorage.setItem(
+        "createdOrders",
+        JSON.stringify(updatedOrders)
+      );
+
+      setOrders(updatedOrders);
+      setCreatedOrder(order);
+      setEditingOrder(null);
+      setScreen("orderDetail");
+
+      // 수정된 주문서로 테스트 주문 재시도
+      tryCreateTestPurchase(order);
+
+      return;
+    }
+
+    if (mission === "write") {
+      const errors = validateSaleMission(order);
+
+      if (errors.length > 0) {
+        alert(
+          "동료가 전달한 판매 조건과 다릅니다.\n\n" +
+          errors.join("\n")
+        );
+        return;
+      }
+    }
+
     const updatedOrders = [...orders, order];
 
     sessionStorage.setItem(
@@ -146,10 +229,87 @@ function App() {
 
   const handleMyHomeClick = () => {
     if (mission === "viewOrderList") {
-      setMission("placeOrder");
+      setMission("checkOrderDetail");
     }
 
     setScreen("myHome");
+  };
+
+  const tryCreateTestPurchase = (order: Order) => {
+    if (mission !== "checkOrderDetail") {
+      return;
+    }
+
+    if (getSaleStatus(order) !== "판매중") {
+      setMessages((prev) => [
+        ...prev,
+        createSaleClosedMessage(),
+      ]);
+
+      return;
+    }
+
+    const alreadyOrdered = purchases.some(
+      (purchase) => purchase.orderCreatedAt === order.createdAt
+    );
+
+    if (!alreadyOrdered) {
+      const purchase = createTestPurchase(order);
+
+      setPurchases((prev) => [...prev, purchase]);
+
+      setMessages((prev) => [
+        ...prev,
+        createPurchaseMessage(purchase),
+      ]);
+    }
+
+    setMission("checkReceivedOrder");
+  };
+
+  const handleSelectOrder = (order: Order) => {
+    setCreatedOrder(order);
+    setScreen("orderDetail");
+
+    tryCreateTestPurchase(order);
+
+    if (mission !== "checkOrderDetail") {
+      return;
+    }
+
+    // 판매 상태 확인
+    if (getSaleStatus(order) !== "판매중") {
+      setMessages((prev) => [
+        ...prev,
+        createSaleClosedMessage(),
+      ]);
+
+      return;
+    }
+
+    const alreadyOrdered = purchases.some(
+      (purchase) => purchase.orderCreatedAt === order.createdAt
+    );
+
+    if (!alreadyOrdered) {
+      const purchase = createTestPurchase(order);
+
+      setPurchases((prev) => [...prev, purchase]);
+
+      setMessages((prev) => [
+        ...prev,
+        createPurchaseMessage(purchase),
+      ]);
+    }
+
+    setMission("checkReceivedOrder");
+  };
+
+  const handleEditOrder = () => {
+    if (!createdOrder) return;
+
+    setEditingOrder(createdOrder);
+    setScreen("write");
   };
 
   return (
@@ -163,8 +323,12 @@ function App() {
         />
       }
       bottomNavigation={
-        (screen === "home" || screen === "myHome") && (
-          <BottomNavigation
+        (
+          screen === "home" ||
+          screen === "myHome" ||
+          screen === "orderHistory"
+        ) && (
+          < BottomNavigation
             isLoggedIn={isLoggedIn}
             mission={mission}
             showHint={showHint}
@@ -186,7 +350,12 @@ function App() {
 
       {screen === "write" && (
         <Write
-          onCancel={() => setScreen("home")}
+          key={editingOrder?.createdAt ?? "new"}
+          editingOrder={editingOrder}
+          onCancel={() => {
+            setScreen(editingOrder ? "orderDetail" : "home");
+            setEditingOrder(null);
+          }}
           onComplete={handleWriteComplete}
         />
       )}
@@ -195,16 +364,22 @@ function App() {
         <OrderDetail
           order={createdOrder}
           onBack={() => setScreen("myHome")}
+          onEdit={handleEditOrder}
         />
       )}
 
       {screen === "myHome" && (
         <MyHome
           orders={orders}
-          highlightOrders={showHint && mission === "placeOrder"}
-          onSelect={(order) => {
-            setCreatedOrder(order);
-            setScreen("orderDetail");
+          highlightOrders={showHint && mission === "checkOrderDetail"}
+          onSelect={handleSelectOrder}
+        />
+      )}
+      {screen === "orderHistory" && (
+        <OrderHistory
+          purchases={purchases}
+          onSelect={(purchase) => {
+            console.log(purchase);
           }}
         />
       )}

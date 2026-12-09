@@ -37,9 +37,9 @@ export default function InteractionPanel({
                                 onClick={() => {
                                     onHint();
                                 }}
-                                className="mt-4 w-full rounded-md border py-2 font-bold"
+                                className="mt-4 mx-2 w-full rounded-md bg-red-700 text-white border py-2 font-bold"
                             >
-                                어떻게 하는 건가요?
+                                도움
                             </button>
                             <button
                                 onClick={() => setActive(null)}
