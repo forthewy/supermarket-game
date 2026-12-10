@@ -2,12 +2,16 @@ import {
   UserRound,
   ShoppingBag,
   ChevronLeft,
+  Wifi,
+  BatteryFull,
 } from "lucide-react";
 import type { ChatRoom, Message } from "../types/message";
 import { useState, useRef, useEffect } from "react";
 
 type Props = {
   messages: Message[];
+  readMessageIds: string[];
+  onReadRoom: (room: ChatRoom) => void;
 };
 
 const rooms = [
@@ -15,7 +19,11 @@ const rooms = [
   { id: "order", name: "주문 알림", icon: ShoppingBag },
 ] as const;
 
-export default function Phone({ messages }: Props) {
+export default function Phone({
+  messages,
+  readMessageIds,
+  onReadRoom,
+}: Props) {
   const [room, setRoom] = useState<ChatRoom | null>(null);
 
   const chatScrollRef = useRef<HTMLDivElement>(null);
@@ -28,12 +36,24 @@ export default function Phone({ messages }: Props) {
     }
   }, [messages, room]);
 
-  return (
-    <div className="flex h-[440px] w-64 flex-col overflow-hidden rounded-[28px] border-8 border-slate-800 bg-white shadow-xl">
+  useEffect(() => {
+    if (room !== null) {
+      onReadRoom(room);
+    }
+  }, [room, onReadRoom]);
 
+  return (
+    <div className="flex h-[440px] w-full flex-col overflow-hidden rounded-[28px] border-8 border-slate-800 bg-white shadow-xl">
       {/* 상태 표시줄 */}
-      <div className="shrink-0 px-4 py-2 text-xs font-bold">
-        09:00
+      <div className="flex shrink-0 items-center justify-between px-4 py-2">
+        <span className="text-xs font-bold tabular-nums">
+          09:00
+        </span>
+
+        <div className="flex items-center gap-1.5">
+          <Wifi size={14} />
+          <BatteryFull size={18} />
+        </div>
       </div>
 
       {room === null ? (
@@ -46,6 +66,12 @@ export default function Phone({ messages }: Props) {
             const latest = messages
               .filter((message) => message.room === id)
               .at(-1);
+
+            const roomUnreadCount = messages.filter(
+              (message) =>
+                message.room === id &&
+                !readMessageIds.includes(message.id)
+            ).length;
 
             return (
               <button
@@ -63,6 +89,15 @@ export default function Phone({ messages }: Props) {
                     {latest?.content ?? "메시지가 없습니다."}
                   </p>
                 </div>
+                {roomUnreadCount > 0 && (
+                  <span className="
+                      flex h-6 min-w-6 shrink-0 items-center
+                      justify-center rounded-full bg-red-600
+                      px-1.5 text-xs font-bold text-white
+                    ">
+                    {roomUnreadCount}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -101,6 +136,10 @@ export default function Phone({ messages }: Props) {
           </div>
         </>
       )}
+      {/* 하단 홈 인디케이터 */}
+      <div className="mt-auto flex shrink-0 justify-center bg-white py-2">
+        <div className="h-1 w-20 rounded-full bg-slate-800" />
+      </div>
     </div>
   );
 }

@@ -53,3 +53,23 @@ ${products}
     }),
   };
 }
+
+export const createRemoteShippingFeeMessage = (
+  remoteAreaFee: string
+): Message => ({
+  id: `shipping-fee-${Date.now()}`,
+  room: "colleague",
+  content:
+    "테스트 주문이 정상적으로 들어갔어요!\n\n" +
+    (
+      Number(remoteAreaFee) === 0
+        ? "그런데 도서산간 추가 배송비가 빠져 있네요.\n"
+        : "도서산간 추가 배송비를 변경해야겠어요.\n"
+    ) +
+    "도서산간 추가 배송비를 5,000원으로 수정해 주세요.",
+  time: new Date().toLocaleTimeString("ko-KR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }),
+});

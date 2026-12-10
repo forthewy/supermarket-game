@@ -21,6 +21,7 @@ import {
   firstProductMessage,
   createPurchaseMessage,
   createSaleClosedMessage,
+  createRemoteShippingFeeMessage,
 } from "./data/messages";
 
 // Utils
@@ -31,8 +32,8 @@ import { getSaleStatus } from "./utils/getSaleStatus";
 // Types
 import type { Mission } from "./data/missions";
 import type { Order } from "./types/order";
-import type { Message } from "./types/message";
 import type { Purchase } from "./types/purchase";
+import type { Message, ChatRoom } from "./types/message";
 
 
 type Screen =
@@ -46,6 +47,7 @@ type Screen =
 
 
 function App() {
+
   const [purchases, setPurchases] = useState<Purchase[]>(() => {
     try {
       return JSON.parse(
@@ -82,6 +84,38 @@ function App() {
     }
   });
 
+  const [readMessageIds, setReadMessageIds] = useState<string[]>(() => {
+    try {
+      return JSON.parse(
+        sessionStorage.getItem("readMessageIds") ?? "[]"
+      );
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    sessionStorage.setItem(
+      "readMessageIds",
+      JSON.stringify(readMessageIds)
+    );
+  }, [readMessageIds]);
+
+  const unreadCount = messages.filter(
+    (message) => !readMessageIds.includes(message.id)
+  ).length;
+
+  const handleReadRoom = useCallback((room: ChatRoom) => {
+    const roomMessageIds = messages
+      .filter((message) => message.room === room)
+      .map((message) => message.id);
+
+    setReadMessageIds((prev) => {
+      const next = [...new Set([...prev, ...roomMessageIds])];
+
+      return next.length === prev.length ? prev : next;
+    });
+  }, [messages]);
   useEffect(() => {
     sessionStorage.setItem(
       "messages",
@@ -118,7 +152,7 @@ function App() {
 
   useEffect(() => {
     setShowHint(false);
-  }, [mission]);
+  }, [mission, screen]);
 
 
   useEffect(() => {
@@ -175,6 +209,31 @@ function App() {
     setScreen("home");
   }, [orders]);
 
+  const createFirstTestPurchase = (order: Order) => {
+    if (getSaleStatus(order) !== "판매중") {
+      setMessages((prev) => [
+        ...prev,
+        createSaleClosedMessage(),
+      ]);
+
+      return;
+    }
+
+    const purchase = createTestPurchase(order, {
+      buyerName: "김민수",
+      quantity: 2,
+      isRemoteArea: true,
+    });
+
+    setPurchases((prev) => [...prev, purchase]);
+
+    setMessages((prev) => [
+      ...prev,
+      createPurchaseMessage(purchase),
+      createRemoteShippingFeeMessage(order.remoteAreaFee),
+    ]);
+  };
+
   const handleWriteComplete = (order: Order) => {
 
     // 기존 주문서 수정
@@ -192,7 +251,12 @@ function App() {
 
       setOrders(updatedOrders);
       setCreatedOrder(order);
-      setEditingOrder(null);
+
+      if (mission === "write") {
+        createFirstTestPurchase(order);
+      }
+
+      setMission("viewOrderList");
       setScreen("orderDetail");
 
       // 수정된 주문서로 테스트 주문 재시도
@@ -272,37 +336,6 @@ function App() {
     setScreen("orderDetail");
 
     tryCreateTestPurchase(order);
-
-    if (mission !== "checkOrderDetail") {
-      return;
-    }
-
-    // 판매 상태 확인
-    if (getSaleStatus(order) !== "판매중") {
-      setMessages((prev) => [
-        ...prev,
-        createSaleClosedMessage(),
-      ]);
-
-      return;
-    }
-
-    const alreadyOrdered = purchases.some(
-      (purchase) => purchase.orderCreatedAt === order.createdAt
-    );
-
-    if (!alreadyOrdered) {
-      const purchase = createTestPurchase(order);
-
-      setPurchases((prev) => [...prev, purchase]);
-
-      setMessages((prev) => [
-        ...prev,
-        createPurchaseMessage(purchase),
-      ]);
-    }
-
-    setMission("checkReceivedOrder");
   };
 
   const handleEditOrder = () => {
@@ -313,77 +346,91 @@ function App() {
   };
 
   return (
-    <GameLayout
-      interactionPanel={
-        <InteractionPanel
-          key={mission}
-          dialogue={missions[mission].dialogue}
-          onHint={() => setShowHint(true)}
-          messages={messages}
-        />
-      }
-      bottomNavigation={
-        (
-          screen === "home" ||
-          screen === "myHome" ||
-          screen === "orderHistory"
-        ) && (
-          < BottomNavigation
-            isLoggedIn={isLoggedIn}
-            mission={mission}
-            showHint={showHint}
-            onMenuClick={handleMenuClick}
+    <>
+      <GameLayout
+        interactionPanel={
+          <InteractionPanel
+            key={mission}
+            dialogue={missions[mission].dialogue}
+            onHint={() => setShowHint(true)}
+            messages={messages}
+            highlightPhone={showHint && mission === "write"}
+            onCloseHint={() => setShowHint(false)}
+            unreadCount={unreadCount}
+            readMessageIds={readMessageIds}
+            onReadRoom={handleReadRoom}
           />
-        )
-      }
-    >
-      {screen === "home" && (
-        <Home
-          highlightMyHome={showHint && mission === "viewOrderList"}
-          onMyHomeClick={handleMyHomeClick}
-        />
-      )}
+        }
+        bottomNavigation={
+          (
+            screen === "home" ||
+            screen === "myHome" ||
+            screen === "orderHistory"
+          ) && (
+            < BottomNavigation
+              isLoggedIn={isLoggedIn}
+              mission={mission}
+              showHint={showHint}
+              onMenuClick={handleMenuClick}
+            />
+          )
+        }
+      >
+        {screen === "home" && (
+          <Home
+            highlightMyHome={showHint && mission === "viewOrderList"}
+            onMyHomeClick={handleMyHomeClick}
+          />
+        )}
 
-      {screen === "login" && (
-        <Login onLoginSuccess={handleLoginSuccess} />
-      )}
+        {screen === "login" && (
+          <Login onLoginSuccess={handleLoginSuccess} />
+        )}
 
-      {screen === "write" && (
-        <Write
-          key={editingOrder?.createdAt ?? "new"}
-          editingOrder={editingOrder}
-          onCancel={() => {
-            setScreen(editingOrder ? "orderDetail" : "home");
-            setEditingOrder(null);
-          }}
-          onComplete={handleWriteComplete}
-        />
-      )}
+        {screen === "write" && (
+          <Write
+            key={editingOrder?.createdAt ?? "new"}
+            editingOrder={editingOrder}
+            onCancel={() => {
+              setScreen(editingOrder ? "orderDetail" : "home");
+              setEditingOrder(null);
+            }}
+            onComplete={handleWriteComplete}
+          />
+        )}
 
-      {screen === "orderDetail" && createdOrder && (
-        <OrderDetail
-          order={createdOrder}
-          onBack={() => setScreen("myHome")}
-          onEdit={handleEditOrder}
-        />
-      )}
+        {screen === "orderDetail" && createdOrder && (
+          <OrderDetail
+            order={createdOrder}
+            onBack={() => setScreen("myHome")}
+            onEdit={handleEditOrder}
+          />
+        )}
 
-      {screen === "myHome" && (
-        <MyHome
-          orders={orders}
-          highlightOrders={showHint && mission === "checkOrderDetail"}
-          onSelect={handleSelectOrder}
+        {screen === "myHome" && (
+          <MyHome
+            orders={orders}
+            highlightOrders={showHint && mission === "checkOrderDetail"}
+            onSelect={handleSelectOrder}
+          />
+        )}
+        {screen === "orderHistory" && (
+          <OrderHistory
+            purchases={purchases}
+            onSelect={(purchase) => {
+              console.log(purchase);
+            }}
+          />
+        )}
+      </GameLayout>
+      {showHint && (
+        <div
+          className="fixed inset-0 z-40 bg-black/60"
+          onClick={() => setShowHint(false)}
         />
+
       )}
-      {screen === "orderHistory" && (
-        <OrderHistory
-          purchases={purchases}
-          onSelect={(purchase) => {
-            console.log(purchase);
-          }}
-        />
-      )}
-    </GameLayout>
+    </>
   );
 
 }

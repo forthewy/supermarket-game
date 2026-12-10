@@ -20,9 +20,9 @@ function BottomNavigation({
     return (
         <nav
             aria-label="하단 메뉴"
-            className="fixed right-0 bottom-0 left-0 z-[65] bg-[#f7f9ff]/95 shadow-[0_-2px_10px_rgba(0,0,0,0.05)] backdrop-blur-xl"
+            className="relative w-full shrink-0 bg-[#f7f9ff]/95"
         >
-            <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-4">
+            <div className="flex w-full items-center justify-between">
                 {menus.map((menu) => {
                     const isTarget =
                         showHint &&

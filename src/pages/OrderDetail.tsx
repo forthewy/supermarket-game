@@ -14,7 +14,6 @@ type OrderDetailProps = {
   order: Order;
   onBack: () => void;
   onEdit: () => void;
-  onOrder?: (quantities: Record<number, number>) => void;
   initialQuantities?: Record<number, number>;
 };
 
@@ -22,10 +21,9 @@ export default function OrderDetail({
   order,
   onBack,
   onEdit,
-  onOrder,
   initialQuantities = {},
 }: OrderDetailProps) {
-const [showMenu, setShowMenu] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
 
   // 구매자가 선택한 수량 (판매 가능 수량과 별도)
   const [selectedQuantities, setSelectedQuantities] = useState<
@@ -98,9 +96,9 @@ const [showMenu, setShowMenu] = useState(false);
           <button
             type="button"
             aria-label="공유"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100"
+            className="flex h-10 px-4 shrink-0 items-center justify-center rounded-full bg-gray-100"
           >
-            <Share2 size={20} />
+            <Share2 size={20} /> 공유하기
           </button>
 
           <div className="relative shrink-0">
@@ -246,7 +244,7 @@ const [showMenu, setShowMenu] = useState(false);
         </div>
       </section>
 
-      <div className="px-5 pt-4 pb-24">
+      <div className="px-5 pt-4 pb-6">
         <button
           type="button"
           onClick={onBack}
@@ -256,30 +254,6 @@ const [showMenu, setShowMenu] = useState(false);
         </button>
       </div>
 
-      {/* 화면 하단 중앙 고정 주문 버튼 */}
-      <div className="pointer-events-none fixed bottom-0 left-0 z-[80] flex w-full justify-center">
-        <button
-          type="button"
-          onClick={() => {
-            const hasSelectedProduct = Object.values(
-              selectedQuantities
-            ).some((quantity) => quantity > 0);
-
-            if (!hasSelectedProduct) {
-              alert("주문할 상품의 수량을 선택해주세요.");
-              return;
-            }
-
-            onOrder?.(selectedQuantities);
-          }}
-          className="pointer-events-auto flex h-20 w-64 items-center justify-center bg-orange-500 text-xl font-extrabold text-white shadow-lg"
-          style={{
-            clipPath: "polygon(15% 0, 85% 0, 100% 100%, 0 100%)",
-          }}
-        >
-          주문하기
-        </button>
-      </div>
     </div>
   );
 }

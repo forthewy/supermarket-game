@@ -13,8 +13,10 @@ export type Purchase = {
     productAmount: number;
     shippingFee: number;
     totalAmount: number;
-    status: "pending" | "preparing" | "shipped";
+    status: "pending" | "preparing" | "shipped" | "cancelled";
     deliveryCompany?: string;
     trackingNumber?: string;
     createdAt: string;
+    isRemoteArea?: boolean;
+    remoteShippingFee?: number;
 };
