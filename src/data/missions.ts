@@ -19,16 +19,13 @@ export const missions = {
         goal: "목표: 주문서 작성",
         dialogue: "로그인하셨군요! 오늘 판매할 상품 정보를 핸드폰으로 보내드렸어요. 확인하고 주문서를 작성해 주세요.",
     },
-    viewOrderList: {
-        title: "주문서 작성 완료!",
-        description: "작성한 주문서를 확인해 보세요. 내홈피 바로가기를 눌러주세요.",
-        goal: "목표: 내 주문서 목록 보기",
-        dialogue: "주문서가 만들어졌네요. 내홈피에서 판매 상품을 확인해 볼까요?",
-    },
-    checkOrderDetail: {
-        dialogue: "작성한 주문서를 열어보세요. 제가 테스트로 주문해 볼게요!",
+    testOrder: {
+        dialogue: "주문서가 만들어졌네요. 제가 테스트 주문을 해볼게요!",
     },
 
+    editOrder: {
+        dialogue: "이런, 판매마감 상태라 주문할 수 없네요! 주문서의 시작일시와 마감일시를 확인하고 수정해 주세요.",
+    },
     checkReceivedOrder: {
         dialogue: "테스트 주문을 넣었어요! 핸드폰에 주문 알림이 왔는지 확인해 보세요. 이제 주문조회에서 들어온 주문을 확인해 봅시다.",
     },
@@ -45,8 +42,11 @@ export const missions = {
         goal: "목표: 주문조회 화면 열기",
         dialogue: "이제 주문조회 버튼을 눌러 주문 내역을 확인해 보세요.",
     },
-    prepareOrder: {
-        dialogue: "주문이 들어왔네요! 주문을 확인하고 상품 준비중으로 변경해 주세요.",
+    prepareShipping: {
+        title: "주문 확인 완료!",
+        description: "주문 상태를 발송 준비중으로 변경해 주세요.",
+        goal: "목표: 주문 상태 변경",
+        dialogue: "주문이 들어왔네요! 상품을 발송할 수 있도록 주문 상태를 '발송 준비중'으로 변경해 주세요.",
     },
 
     enterTrackingNumber: {

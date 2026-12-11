@@ -3,6 +3,7 @@ import {
     Smartphone,
     CircleHelp,
     Check,
+    MessageCircleMore,
 } from "lucide-react";
 import { useState } from "react";
 import Phone from "./Phone";
@@ -19,6 +20,8 @@ type Props = {
     unreadCount: number;
     readMessageIds: string[];
     onReadRoom: (room: ChatRoom) => void;
+    hasNewDialogue: boolean;
+    onReadDialogue: () => void;
 };
 
 export default function InteractionPanel({
@@ -30,6 +33,8 @@ export default function InteractionPanel({
     unreadCount,
     readMessageIds,
     onReadRoom,
+    hasNewDialogue,
+    onReadDialogue,
 }: Props) {
     const [active, setActive] =
         useState<Interaction>("colleague");
@@ -99,7 +104,10 @@ export default function InteractionPanel({
 
                             <button
                                 type="button"
-                                onClick={() => setActive(null)}
+                                onClick={() => {
+                                    onReadDialogue();
+                                    setActive(null);
+                                }}
                                 className="flex items-center justify-center gap-2 rounded-2xl bg-[#0F7653] py-3 text-lg font-bold text-white transition hover:brightness-110 active:scale-95"
                             >
                                 <Check size={18} />
@@ -123,6 +131,7 @@ export default function InteractionPanel({
             <div className="grid shrink-0 grid-cols-2 gap-3">
 
                 {/* 동료 */}
+                {/* 동료 */}
                 <button
                     type="button"
                     onClick={() =>
@@ -132,8 +141,18 @@ export default function InteractionPanel({
                                 : "colleague"
                         )
                     }
-                    className="flex min-h-32 flex-col items-start justify-between gap-3 rounded-3xl bg-[#0F7653] p-4 text-left text-white shadow-md transition hover:brightness-110 active:scale-95"
+                    className="relative flex min-h-32 flex-col items-start justify-between gap-3 rounded-3xl bg-[#0F7653] p-4 text-left text-white shadow-md transition hover:brightness-110 active:scale-95"
                 >
+                    {hasNewDialogue && active !== "colleague" && (
+                        <div className="pointer-events-none absolute right-3 top-3 z-10 motion-safe:animate-bounce">
+                            <MessageCircleMore
+                                size={36}
+                                className="fill-white text-[#0F7653]"
+                                strokeWidth={2}
+                            />
+                        </div>
+                    )}
+
                     <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20">
                         <UserRound size={26} />
                     </div>

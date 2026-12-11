@@ -5,13 +5,13 @@ import { getSaleStatus } from "../utils/getSaleStatus";
 type MyHomeProps = {
   orders: Order[];
   onSelect: (order: Order) => void;
-  highlightOrders?: boolean;
+  highlightOrderId?: Order["createdAt"] | null;
 };
 
 export default function MyHome({
   orders,
   onSelect,
-  highlightOrders = false,
+  highlightOrderId = null,
 }: MyHomeProps) {
 
 
@@ -44,17 +44,21 @@ export default function MyHome({
         </p>
       ) : (
         <div className="flex flex-col">
-          {[...orders].reverse().map((order, index) => {
+          {[...orders].reverse().map((order) => {
             const status = getSaleStatus(order);
             const isSelling = status === "판매중";
 
+            const isHighlighted =
+              highlightOrderId != null &&
+              order.createdAt === highlightOrderId;
+
             return (
               <button
-                key={index}
+                key={order.createdAt}
                 type="button"
                 onClick={() => onSelect(order)}
-                className={`w-full border-b border-gray-200 px-2 py-5 text-left ${highlightOrders && isSelling
-                    ? "relative z-[50] bg-white"
+                className={`w-full border-b border-gray-200 px-2 py-5 text-left ${isHighlighted
+                    ? "relative z-[70] bg-white ring-2 ring-red-600 motion-safe:animate-hint"
                     : ""
                   }`}
               >

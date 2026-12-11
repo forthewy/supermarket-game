@@ -1,6 +1,6 @@
 
-import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
 
 import type { Order, Product } from "../types/order";
 
@@ -8,6 +8,7 @@ type WriteProps = {
     onCancel: () => void;
     onComplete: (order: Order) => void;
     editingOrder?: Order | null;
+    highlightSaleTime?: boolean;
 };
 
 
@@ -21,7 +22,18 @@ const todayString = [
 ].join("-");
 
 
-export default function Write({ onCancel, onComplete, editingOrder = null, }: WriteProps) {
+export default function Write({ onCancel, onComplete, editingOrder = null, highlightSaleTime = false, }: WriteProps) {
+
+    const saleTimeRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (highlightSaleTime) {
+            saleTimeRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+            });
+        }
+    }, [highlightSaleTime]);
 
     const isEditing = editingOrder !== null;
     // 기본 정보
@@ -38,7 +50,6 @@ export default function Write({ onCancel, onComplete, editingOrder = null, }: Wr
         editingOrder?.content ?? ""
     );
 
-    // 주문 기간
     // 주문 기간
     const [startDate, setStartDate] = useState(
         editingOrder?.startDate ?? todayString
@@ -63,7 +74,7 @@ export default function Write({ onCancel, onComplete, editingOrder = null, }: Wr
 
     // 배송 설정
     const [deliveryCompany, setDeliveryCompany] = useState(
-        editingOrder?.deliveryCompany ?? ""
+        editingOrder?.deliveryCompany ?? "cj"
     );
 
     const [shippingFees, setShippingFees] = useState([
@@ -289,7 +300,13 @@ export default function Write({ onCancel, onComplete, editingOrder = null, }: Wr
                         ))}
 
                         {/* 주문 시간 설정 */}
-                        <div className="flex flex-col gap-4">
+                        <div
+                            ref={saleTimeRef}
+                            className={`flex flex-col gap-4 ${highlightSaleTime
+                                    ? "relative z-[70] rounded-lg bg-[#ededed] p-3 ring-2 ring-red-600 motion-safe:animate-hint"
+                                    : ""
+                                }`}
+                        >
                             <div>
                                 <label className="mb-2 block text-lg font-bold">
                                     주문 시작시간
@@ -448,6 +465,20 @@ export default function Write({ onCancel, onComplete, editingOrder = null, }: Wr
                             <option value="chunil">천일택배</option>
                             <option value="hanyi">한의사랑택배</option>
                             <option value="today">오늘의픽업</option>
+                            <option value="handex">한덱스</option>
+                            <option value="ems">EMS</option>
+                            <option value="dhl">DHL</option>
+                            <option value="tnt">TNT Express</option>
+                            <option value="ups">UPS</option>
+                            <option value="fedex">Fedex</option>
+                            <option value="usps">USPS</option>
+                            <option value="iparcel">i-Parcel</option>
+                            <option value="dhlglobal">DHL Global Mail</option>
+                            <option value="pantos">범한판토스</option>
+                            <option value="airboy">에어보이익스프레스</option>
+                            <option value="gsmnton">GSMNtoN</option>
+                            <option value="apex">APEX(ECMS Express)</option>
+                            <option value="kgl">KGL네트웍스</option>
                         </select>
 
                         {[

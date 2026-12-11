@@ -15,6 +15,7 @@ type OrderDetailProps = {
   onBack: () => void;
   onEdit: () => void;
   initialQuantities?: Record<number, number>;
+    highlightEdit?: boolean;
 };
 
 export default function OrderDetail({
@@ -22,6 +23,7 @@ export default function OrderDetail({
   onBack,
   onEdit,
   initialQuantities = {},
+    highlightEdit = false,
 }: OrderDetailProps) {
   const [showMenu, setShowMenu] = useState(false);
 
@@ -102,38 +104,48 @@ export default function OrderDetail({
           </button>
 
           <div className="relative shrink-0">
-            <button
-              type="button"
-              aria-label="더보기"
-              aria-expanded={showMenu}
-              onClick={() => setShowMenu((prev) => !prev)}
-              className="flex h-10 w-8 items-center justify-center"
-            >
-              <EllipsisVertical size={23} />
-            </button>
+  <button
+    type="button"
+    aria-label="더보기"
+    aria-expanded={showMenu}
+    onClick={() => setShowMenu((prev) => !prev)}
+    className={`flex h-10 w-8 items-center justify-center ${
+      highlightEdit && !showMenu
+        ? "relative z-[70] rounded-lg bg-white ring-2 ring-red-600 motion-safe:animate-hint"
+        : ""
+    }`}
+  >
+    <EllipsisVertical size={23} />
+  </button>
 
-            {showMenu && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setShowMenu(false)}
-                />
+  {showMenu && (
+    <>
+      <div
+        className="fixed inset-0 z-40"
+        onClick={() => setShowMenu(false)}
+      />
 
-                <div className="absolute right-0 top-full z-50 mt-2 w-36 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowMenu(false);
-                      onEdit();
-                    }}
-                    className="w-full px-5 py-4 text-left text-base font-medium hover:bg-gray-100"
-                  >
-                    수정하기
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+      <div
+        className={`absolute right-0 top-full mt-2 w-36 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg ${
+          highlightEdit
+            ? "z-[70] ring-2 ring-red-600 motion-safe:animate-hint"
+            : "z-50"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setShowMenu(false);
+            onEdit();
+          }}
+          className="w-full px-5 py-4 text-left text-base font-medium hover:bg-gray-100"
+        >
+          수정하기
+        </button>
+      </div>
+    </>
+  )}
+</div>
         </div>
       </div>
 
